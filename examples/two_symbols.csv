@@ -1,0 +1,7 @@
+seq,event,order_id,symbol,side,qty,price_fen,trade_id
+1,Submit,SA,600000.SH,Sell,300,1000,
+2,Submit,SB,000001.SZ,Sell,200,1200,
+3,Submit,SC,000001.SZ,Sell,100,1200,
+4,Submit,BA,600000.SH,Buy,100,800,
+5,Submit,BB,000001.SZ,Buy,100,500,
+6,Submit,BC,000001.SZ,Buy,100,200,

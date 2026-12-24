@@ -6,6 +6,7 @@ shift || true
 case "$action" in
     help|-h|--help)
         cat <<'HELP'
+./lab multi           运行双证券委托，检查冻结和拒单
 ./lab demo            浏览 11 条事件，不执行订单逻辑
 ./lab build           编译 Debug 版本
 ./lab test            检查框架、输入解析与初始状态
@@ -19,7 +20,7 @@ HELP
         printf -v week '%02d' "$((10#$1))"
         cat "weeks/$week/README.md"
         exit 0 ;;
-    demo|build|test|run|check) ;;
+    multi|demo|build|test|run|check) ;;
     *) echo '运行 ./lab help 查看用法' >&2; exit 2 ;;
 esac
 
@@ -30,6 +31,7 @@ command -v cmake >/dev/null || { echo '需要 CMake 3.20+，Ubuntu 可安装 cma
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON >/dev/null
 cmake --build build --parallel 2 >/dev/null
 case "$action" in
+    multi) exec build/replay examples/two_symbols.csv ;;
     demo) exec build/replay --preview order_events.csv ;;
     test) CTEST_OUTPUT_ON_FAILURE=1 cmake --build build --target test ;;
     run) exec build/replay "${1:-order_events.csv}" ;;

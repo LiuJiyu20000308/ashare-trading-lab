@@ -1,9 +1,11 @@
 # 模块分工与扩展方式
 
+先读 [账户、持仓和订单如何关联](model.md)。
+
 ## 第一周只跟踪一次函数调用
 
 ```text
-order_events.csv → read_events → vector<Event> → replay 主循环
+带 symbol 的 CSV → read_events → vector<Event> → replay 主循环
                                                   ├─ 预览：打印事件
                                                   └─ 回放：apply(event) → 状态 + account()
 ```
@@ -15,7 +17,15 @@ order_events.csv → read_events → vector<Event> → replay 主循环
 
 ### 练习文件约定
 
-固定七列，不支持引号或内嵌逗号。严格按递增的正整数 seq 排序。每行必须有 order_id 和 Buy/Sell 方向。其余栏位按下表填写，留空的数字在内存中显示为 0。
+固定八列，不支持引号或内嵌逗号。旧版七列文件需在 order_id 后补入 symbol，不能猜测证券。
+
+```csv
+seq,event,order_id,symbol,side,qty,price_fen,trade_id
+1,Submit,S1,600000.SH,Sell,300,1000,
+2,Ack,S1,600000.SH,Sell,,,
+```
+
+证券必须在 [示例证券表](../examples/session.hpp) 中登记。严格按递增的正整数 seq 排序。每行必须有 order_id 和 Buy/Sell 方向。其余栏位按下表填写，留空的数字在内存中显示为 0。
 
 | event | qty | price_fen | trade_id |
 |---|---|---|---|
@@ -24,14 +34,14 @@ order_events.csv → read_events → vector<Event> → replay 主循环
 | Fill | 本次成交量 | 成交价 | 必填 |
 | CancelConfirmed | 本次撤成量 | 空 | 空 |
 
-重复成交测试要保留 trade_id 并使用新的 seq。可复制原文件到 build/trial.csv，修改后执行 `./lab run build/trial.csv`。不要改动原始验收文件。
+重复成交测试要保留 order_id 和 trade_id 并使用新的 seq。可复制原文件到 build/trial.csv，修改后执行 `./lab run build/trial.csv`。不要改动原始验收文件。
 
 ## 后续模块何时加入
 
 | 周 | 建议新增位置 | 分工 |
 |---|---|---|
-| 2 | src/oms/ | 订单状态机与跨日账本拆分，先保证第一周回归测试通过 |
-| 3–4 | src/market/、src/strategy/、src/risk/、src/sim/ | 行情进策略，交易意图经风控后预留，模拟网关生成回报 |
+| 2 | src/oms/ | 完善订单状态机与跨日结算，先保证第一周回归测试通过 |
+| 3–4 | src/market/、src/strategy/、include/trading/risk/、src/sim/ | 行情进策略，交易意图经风控后预留，模拟网关生成回报 |
 | 5–6 | src/net/、apps/mock_exchange.cpp | 编解码和连接管理分开测，网络层不直接改仓位 |
 | 7–8 | src/gateway/、src/core/ | 模拟 SDK 适配、事件队列和主循环，SDK 依赖可选 |
 | 9–10 | src/recovery/、apps/reconcile.cpp | 记录、恢复与对账，恢复时禁止重发 |

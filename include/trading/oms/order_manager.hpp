@@ -1,47 +1,24 @@
 #pragma once
+#include "trading/account.hpp"
 #include "trading/event.hpp"
-#include <unordered_map>
+#include "trading/instrument.hpp"
+#include "trading/order.hpp"
 #include <unordered_set>
-#include <ostream>
 
 namespace trading {
-struct Account {
-    Quantity position = 500;
-    Quantity sellable = 500;
-    Quantity frozen_sell = 0;
-    Money cash = 100000;  // 余额包含冻结额
-    Money frozen_cash = 0;
-    bool operator==(const Account&) const = default;
-};
-
-inline std::ostream& operator<<(std::ostream& os, const Account& a) {
-    return os << "持仓=" << a.position << " 可卖=" << a.sellable
-              << " 冻结股=" << a.frozen_sell << " 现金(分)=" << a.cash
-              << " 冻结(分)=" << a.frozen_cash;
-}
-
-enum class Status { Pending, Accepted, Partial, CancelPending, Canceled, Filled, Rejected };
-inline constexpr std::array<std::string_view, 7> status_names{
-    "Pending", "Accepted", "Partial", "CancelPending", "Canceled", "Filled", "Rejected"
-};
-struct Order {
-    Side side{};
-    Quantity requested{};
-    Quantity filled{};
-    Money limit_fen{};
-    Status status = Status::Pending;
-};
-
 class OrderManager {
 public:
-    explicit OrderManager(Account opening = {}) : account_(opening) {}
-    // 返回本次涉及的订单处理后的状态。回放时不要向外发送任何指令。
+    OrderManager(InstrumentCatalog catalog, Account opening);
+    Status submit(const OrderRequest& request);
     Status apply(const Event& event);
-    const Account& account() const { return account_; }
+    const Account& account() const noexcept { return account_; }
+    const Order& order(const OrderId& id) const { return orders_.at(id); }
 
 private:
+    InstrumentCatalog catalog_;
     Account account_;
-    std::unordered_map<std::string, Order> orders_;
-    std::unordered_set<std::string> seen_trades_;  // 仅本练习假设成交编号全局唯一
+    std::unordered_map<OrderId, Order> orders_;
+    // 本练习成交编号在每张订单内唯一。不同订单允许出现同一成交编号。
+    std::unordered_map<OrderId, std::unordered_set<TradeId>> seen_trades_;
 };
 }  // namespace trading
