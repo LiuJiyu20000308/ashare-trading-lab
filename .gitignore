@@ -1,0 +1,17 @@
+/build/
+/cmake-build-*/
+/.cache/
+/.idea/
+/.vscode/
+/local/
+/logs/
+/data/private/
+.env
+.env.*
+*.local.*
+*.pem
+*.key
+*.log
+*.so
+*.o
+__pycache__/

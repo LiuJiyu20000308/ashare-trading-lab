@@ -1,0 +1,22 @@
+cmake_minimum_required(VERSION 3.20)
+project(ashare_trading_lab LANGUAGES CXX)
+set(CMAKE_CXX_EXTENSIONS OFF)
+add_compile_options(-Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+add_library(trading src/io/csv.cpp src/oms/order_manager.cpp)
+target_include_directories(trading PUBLIC include)
+target_compile_features(trading PUBLIC cxx_std_20)
+add_executable(replay apps/replay.cpp)
+target_link_libraries(replay PRIVATE trading)
+
+enable_testing()
+set(sample "${CMAKE_CURRENT_SOURCE_DIR}/order_events.csv")
+add_executable(framework_tests tests/framework.cpp)
+target_link_libraries(framework_tests PRIVATE trading)
+add_test(NAME csv_and_initial_state COMMAND framework_tests "${sample}")
+add_test(NAME preview COMMAND replay --preview "${sample}")
+set_tests_properties(preview PROPERTIES PASS_REGULAR_EXPRESSION "11 Submit S2 Sell 400 1000 -")
+
+# 作业尚未完成时，仍能独立验证框架。
+add_executable(week01_check tests/week01.cpp)
+target_link_libraries(week01_check PRIVATE trading)
+add_custom_target(check COMMAND week01_check "${sample}" DEPENDS week01_check USES_TERMINAL)
